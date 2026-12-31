@@ -2,13 +2,13 @@
 
 Мультяшная 3D-игра про пощёчины между ожившими предметами. Написал любой предмет — игра дала ему глаза, рот, руки, ноги, характер и оценку крутости, и отправила драться с предметами, которые придумывает ИИ. Комментирует всё это бот-тролль **ЛОЛ**.
 
-**Готовый файл: [`dist/ObjectSlapBattle.apk`](dist/ObjectSlapBattle.apk) — 428 КБ, подписан (v1+v2+v3), ставится на Android 5.0+.**
+**Готовый файл: [`ObjectSlapBattle.apk`](ObjectSlapBattle.apk) — 428 КБ, подписан (v1+v2+v3), ставится на Android 5.0+.**
 
 ---
 
 ## 1. Установка APK
 
-1. Перекинь `dist/ObjectSlapBattle.apk` на телефон (кабель, облако, Telegram — как удобно).
+1. Перекинь `ObjectSlapBattle.apk` на телефон (кабель, облако, Telegram — как удобно).
 2. Открой файл в проводнике. Android спросит разрешение «Установка из неизвестных источников» — разреши для этого приложения.
 3. Запусти «Object Slap Battle».
 
@@ -75,7 +75,7 @@ pip install --target .toolchain/py jdk4py
 
 # 3. Сборка
 bash build/build_apk.sh
-# -> dist/ObjectSlapBattle.apk (подпись v1+v2+v3, zipalign 4 байта)
+# -> ObjectSlapBattle.apk (подпись v1+v2+v3, zipalign 4 байта)
 ```
 
 Скрипт: компиляция ресурсов `aapt2 compile/link`, javac-замена `ecj`, dex через `d8`, упаковка ассетов с выравниванием (`build/pack_apk.py`), подпись и проверка (`apksigner verify`).
@@ -111,7 +111,7 @@ game/                  сама игра (грузится в WebView из asset
 android/               MainActivity (WebView + мост сохранений), манифест, ресурсы, иконка
 build/                 build_apk.sh, pack_apk.py
 test/                  smoke.mjs (интеграция), render.mjs (визуальный QA)
-dist/ObjectSlapBattle.apk
+ObjectSlapBattle.apk
 ```
 
 ## 7. Ограничения (честно)

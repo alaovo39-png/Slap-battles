@@ -5,7 +5,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 TC="$ROOT/.toolchain/android"
 JAVA="$ROOT/.toolchain/py/jdk4py/java-runtime/bin/java"
 BUILD="$ROOT/build/apk"
-OUT="$ROOT/dist/ObjectSlapBattle.apk"
+OUT="$ROOT/ObjectSlapBattle.apk"
 
 if [ ! -x "$JAVA" ]; then echo "JDK missing: pip install --target .toolchain/py jdk4py"; exit 1; fi
 if [ ! -f "$TC/d8.jar" ]; then echo "toolchain missing in .toolchain/android"; exit 1; fi

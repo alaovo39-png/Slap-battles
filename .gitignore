@@ -3,5 +3,6 @@ node_modules/
 build/apk/
 android/icon_src.png
 test/out/
-dist/*.idsig
+dist/
+*.idsig
 *.log
