@@ -1,0 +1,15 @@
+{
+  "name": "object-slap-battle",
+  "version": "1.0.0",
+  "private": true,
+  "description": "OBJECT SLAP BATTLE — 3D cartoon slap-fighting game (Android APK + web build)",
+  "scripts": {
+    "build": "bash build/build_apk.sh",
+    "test": "node test/smoke.mjs",
+    "render": "node test/render.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "^31.0.0",
+    "three": "^0.160.1"
+  }
+}

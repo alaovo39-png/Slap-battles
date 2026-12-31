@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#12071f">
+<title>OBJECT SLAP BATTLE</title>
+<link rel="stylesheet" href="css/style.css">
+<script>
+/* old-WebView safety net */
+if (typeof globalThis === 'undefined') { window.globalThis = window; }
+window.__osbErrors = [];
+window.onerror = function (msg, src, line, col, err) {
+  try {
+    window.__osbErrors.push(msg + ' @' + (src || '').split('/').pop() + ':' + line);
+    var box = document.getElementById('fatal');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'fatal';
+      box.style.cssText = 'position:fixed;z-index:99999;left:0;right:0;bottom:0;padding:10px 12px;font:11px/1.4 monospace;background:#3a0018;color:#ffb3c8;border-top:2px solid #ff3d81;max-height:40%;overflow:auto;white-space:pre-wrap';
+      document.body.appendChild(box);
+    }
+    box.textContent = 'Ошибка (сообщи разработчику):\n' + window.__osbErrors.slice(-6).join('\n');
+  } catch (e) { }
+};
+</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="gl"></canvas>
+  <div id="fx-layer"></div>
+
+  <div id="ui">
+
+    <!-- ================= TITLE ================= -->
+    <section class="screen active" id="s-title">
+      <div class="title-wrap">
+        <div class="logo-big">
+          <span class="logo-word">OBJECT</span>
+          <span class="logo-word slap">SLAP</span>
+          <span class="logo-word battle">BATTLE</span>
+        </div>
+        <div class="title-sub">ОЖИВИ ЛЮБОЙ ПРЕДМЕТ И ДАЙ ЕМУ ПОЩЁЧИНУ</div>
+        <button class="btn btn-primary btn-huge" id="btn-start">НАЧАТЬ</button>
+        <div class="title-hint">пощёчины • секреты • ЛОЛ</div>
+      </div>
+      <div class="lol-sprite" id="lol-sprite-title">😼</div>
+    </section>
+
+    <!-- ================= MENU ================= -->
+    <section class="screen" id="s-menu">
+      <header class="topbar">
+        <div class="profile-box">
+          <div class="avatar">🥊</div>
+          <div class="profile-info">
+            <div class="profile-name" id="menu-level">Уровень 1</div>
+            <div class="xp-bar"><div class="xp-fill" id="menu-xp"></div></div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div class="coin-box"><span class="coin-icon">🪙</span><span id="menu-coins">300</span></div>
+          <button class="icon-btn" id="btn-settings-quick">⚙️</button>
+        </div>
+      </header>
+
+      <div class="menu-body">
+        <div class="menu-logo">OBJECT <span class="pink">SLAP</span> BATTLE</div>
+        <div class="menu-grid">
+          <button class="menu-card wide accent" id="btn-play">
+            <span class="mc-icon">⚔️</span>
+            <span class="mc-text"><b>ИГРАТЬ</b><i id="menu-mode-label">Классический бой • Средний</i></span>
+          </button>
+          <button class="menu-card" id="btn-create"><span class="mc-icon">✨</span><span class="mc-text"><b>СОЗДАТЬ</b><i>предмет</i></span></button>
+          <button class="menu-card" id="btn-shop"><span class="mc-icon">🛍️</span><span class="mc-text"><b>МАГАЗИН</b><i>скины и арены</i></span></button>
+          <button class="menu-card" id="btn-collection"><span class="mc-icon">🎒</span><span class="mc-text"><b>КОЛЛЕКЦИЯ</b><i>твои вещи</i></span></button>
+          <button class="menu-card" id="btn-achievements"><span class="mc-icon">🏅</span><span class="mc-text"><b>ДОСТИЖЕНИЯ</b><i>и задания</i></span></button>
+          <button class="menu-card" id="btn-chat"><span class="mc-icon">💬</span><span class="mc-text"><b>ЧАТ С ЛОЛом</b><i>он ждёт</i></span></button>
+          <button class="menu-card" id="btn-modes"><span class="mc-icon">🎮</span><span class="mc-text"><b>РЕЖИМЫ</b><i>11 штук</i></span></button>
+        </div>
+        <div class="menu-footer">
+          <button class="chip" id="chip-difficulty">😐 Средний</button>
+          <button class="chip" id="chip-arena">🏟️ Арена</button>
+          <button class="chip chip-daily" id="chip-daily">🎁 Ежедневная награда <span class="dot"></span></button>
+        </div>
+      </div>
+      <div class="lol-sprite floating" id="lol-sprite-menu">😼</div>
+      <div class="version-tag">v1.0 • сделано с сарказмом</div>
+    </section>
+
+    <!-- ================= CREATE ================= -->
+    <section class="screen" id="s-create">
+      <header class="sub-header">
+        <button class="icon-btn back" data-back="s-menu">‹</button>
+        <h2>Создать предмет</h2>
+        <div class="coin-box small"><span class="coin-icon">🪙</span><span id="create-coins">300</span></div>
+      </header>
+      <div class="create-body">
+        <div class="create-hint">Напиши ЛЮБОЙ предмет — игра оживит его, даст руки, ноги, глаза и характер.</div>
+        <div class="input-row">
+          <input id="item-input" type="text" maxlength="34" placeholder="Холодильник, картошка, унитаз..." autocomplete="off">
+          <button class="btn btn-primary" id="btn-make">СОЗДАТЬ</button>
+        </div>
+        <div class="quick-tags" id="quick-tags"></div>
+        <div class="create-result" id="create-result"></div>
+        <div class="create-actions" id="create-actions" style="display:none">
+          <button class="btn btn-primary" id="btn-fight-now">В БОЙ!</button>
+          <button class="btn" id="btn-reroll">🎲 Другой предмет</button>
+        </div>
+        <div class="history-block">
+          <h3>История предметов</h3>
+          <div class="history-list" id="history-list"></div>
+        </div>
+      </div>
+      <div class="lol-comment" id="create-lol"></div>
+    </section>
+
+    <!-- ================= MODES ================= -->
+    <section class="screen" id="s-modes">
+      <header class="sub-header">
+        <button class="icon-btn back" data-back="s-menu">‹</button>
+        <h2>Режимы игры</h2>
+        <div class="coin-box small"><span class="coin-icon">🪙</span><span id="modes-coins">300</span></div>
+      </header>
+      <div class="scroll-area">
+        <div class="mode-grid" id="mode-grid"></div>
+        <h3 class="section-title">Сложность ботов</h3>
+        <div class="diff-grid" id="diff-grid"></div>
+      </div>
+    </section>
+
+    <!-- ================= VERSUS ================= -->
+    <section class="screen" id="s-versus">
+      <div class="versus-bg"></div>
+      <header class="sub-header transparent">
+        <button class="icon-btn back" data-back="s-menu">‹</button>
+        <h2 id="versus-title">ПОДГОТОВКА К БОЮ</h2>
+        <div></div>
+      </header>
+      <div class="versus-body">
+        <div class="versus-card player" id="versus-player"></div>
+        <div class="versus-vs">
+          <div class="vs-text">VS</div>
+          <div class="vs-arena" id="vs-arena"></div>
+        </div>
+        <div class="versus-card enemy" id="versus-enemy"></div>
+      </div>
+      <div class="versus-lol" id="versus-lol"></div>
+      <div class="versus-actions">
+        <button class="btn btn-primary btn-huge" id="btn-fight">В БОЙ!</button>
+        <button class="btn" id="btn-change-item">Сменить предмет</button>
+      </div>
+    </section>
+
+    <!-- ================= BATTLE ================= -->
+    <section class="screen" id="s-battle">
+      <div class="hud-top">
+        <div class="hud-fighter player">
+          <div class="hud-name-row"><span id="hud-p-name">Предмет</span><span class="rating-badge" id="hud-p-rating">500</span></div>
+          <div class="hp-bar"><div class="hp-fill" id="hud-p-hp"></div><div class="hp-lag" id="hud-p-lag"></div></div>
+          <div class="energy-bar"><div class="energy-fill" id="hud-p-energy"></div></div>
+          <div class="ability-icons" id="hud-p-abilities"></div>
+        </div>
+        <div class="hud-center">
+          <div class="timer" id="hud-timer">95</div>
+          <div class="hud-mode" id="hud-mode">Классический бой</div>
+          <button class="icon-btn pause-btn" id="btn-pause">⏸</button>
+        </div>
+        <div class="hud-fighter enemy">
+          <div class="hud-name-row"><span class="rating-badge" id="hud-e-rating">500</span><span id="hud-e-name">Враг</span></div>
+          <div class="hp-bar"><div class="hp-fill enemy" id="hud-e-hp"></div><div class="hp-lag" id="hud-e-lag"></div></div>
+          <div class="energy-bar"><div class="energy-fill enemy" id="hud-e-energy"></div></div>
+          <div class="ability-icons" id="hud-e-abilities"></div>
+        </div>
+      </div>
+      <div class="hud-extra-enemies" id="hud-extra"></div>
+      <div class="combo-display" id="combo-display"></div>
+      <div class="announce" id="announce"></div>
+      <div class="lol-bubble" id="lol-bubble"></div>
+      <div class="webgl-paused" id="pause-overlay" style="display:none">
+        <div class="pause-card">
+          <h2>Пауза</h2>
+          <button class="btn btn-primary" id="btn-resume">Продолжить</button>
+          <button class="btn" id="btn-exit-battle">Выйти в меню</button>
+          <div class="pause-hint">WASD/джойстик — движение, J/K — пощёчины, L — уклонение,<br>Пробел — прыжок, Shift — блок, E — способность</div>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="joystick" id="joystick"><div class="stick" id="stick"></div></div>
+        <div class="action-buttons">
+          <button class="act-btn slap-l" id="btn-slapL">👋<span>ЛЕВАЯ</span></button>
+          <button class="act-btn slap-r" id="btn-slapR">👋<span>ПРАВАЯ</span></button>
+          <button class="act-btn small" id="btn-dodge">💨<span>УКЛОН</span></button>
+          <button class="act-btn small" id="btn-jump">🦘<span>ПРЫЖОК</span></button>
+          <button class="act-btn small" id="btn-block">🛡️<span>БЛОК</span></button>
+          <button class="act-btn special" id="btn-special">💥<span>СПОСОБНОСТЬ</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= RESULT ================= -->
+    <section class="screen" id="s-result">
+      <div class="result-body">
+        <div class="result-title" id="result-title">ПОБЕДА!</div>
+        <div class="result-sub" id="result-sub"></div>
+        <div class="result-stats" id="result-stats"></div>
+        <div class="result-rewards" id="result-rewards"></div>
+        <div class="result-actions" id="result-actions"></div>
+      </div>
+      <div class="result-lol" id="result-lol"></div>
+    </section>
+
+    <!-- ================= SHOP ================= -->
+    <section class="screen" id="s-shop">
+      <header class="sub-header">
+        <button class="icon-btn back" data-back="s-menu">‹</button>
+        <h2>Магазин</h2>
+        <div class="coin-box"><span class="coin-icon">🪙</span><span id="shop-coins">300</span></div>
+      </header>
+      <div class="shop-tabs" id="shop-tabs"></div>
+      <div class="scroll-area shop-scroll">
+        <div class="loot-banner">
+          <div class="loot-info"><b>🎁 Сундук ЛОЛа</b><span>случайный косметический предмет • 400 🪙</span></div>
+          <button class="btn btn-primary" id="btn-loot">ОТКРЫТЬ</button>
+        </div>
+        <div class="shop-grid" id="shop-grid"></div>
+      </div>
+    </section>
+
+    <!-- ================= COLLECTION ================= -->
+    <section class="screen" id="s-collection">
+      <header class="sub-header">
+        <button class="icon-btn back" data-back="s-menu">‹</button>
+        <h2>Коллекция</h2>
+        <div class="coin-box small"><span class="coin-icon">🪙</span><span id="collection-coins">300</span></div>
+      </header>
+      <div class="scroll-area">
+        <div class="collection-equipped" id="collection-equipped"></div>
+        <h3 class="section-title">Купленные предметы (нажми, чтобы надеть)</h3>
+        <div class="shop-grid" id="collection-grid"></div>
+        <h3 class="section-title">Созданные предметы</h3>
+        <div class="history-list big" id="collection-history"></div>
+      </div>
+    </section>
+
+    <!-- ================= ACHIEVEMENTS ================= -->
+    <section class="screen" id="s-achievements">
+      <header class="sub-header">
+        <button class="icon-btn back" data-back="s-menu">‹</button>
+        <h2>Достижения и задания</h2>
+        <div class="coin-box small"><span class="coin-icon">🪙</span><span id="ach-coins">300</span></div>
+      </header>
+      <div class="scroll-area">
+        <div class="daily-block" id="daily-block"></div>
+        <h3 class="section-title">Ежедневные задания</h3>
+        <div class="quest-list" id="quest-list"></div>
+        <h3 class="section-title">Достижения <span id="ach-counter"></span></h3>
+        <div class="ach-list" id="ach-list"></div>
+      </div>
+    </section>
+
+    <!-- ================= CHAT ================= -->
+    <section class="screen" id="s-chat">
+      <header class="sub-header">
+        <button class="icon-btn back" data-back="s-menu">‹</button>
+        <h2>Чат с ЛОЛом</h2>
+        <div class="lol-status">😼 онлайн</div>
+      </header>
+      <div class="chat-body">
+        <div class="chat-list" id="chat-list"></div>
+        <div class="chat-input-row">
+          <input id="chat-input" type="text" maxlength="120" placeholder="Напиши ЛОЛу..." autocomplete="off">
+          <button class="btn btn-primary" id="btn-send-chat">→</button>
+        </div>
+        <div class="chat-chips" id="chat-chips"></div>
+      </div>
+    </section>
+
+    <!-- ================= SETTINGS ================= -->
+    <section class="screen" id="s-settings">
+      <header class="sub-header">
+        <button class="icon-btn back" data-back="s-menu">‹</button>
+        <h2>Настройки</h2>
+        <div></div>
+      </header>
+      <div class="scroll-area settings-body">
+        <div class="settings-row"><label>Звуковые эффекты</label><button class="toggle" id="tg-sfx">ON</button></div>
+        <div class="settings-row"><label>Музыка</label><button class="toggle" id="tg-music">ON</button></div>
+        <div class="settings-row"><label>Громкость</label><input type="range" id="rg-volume" min="0" max="100" value="80"></div>
+        <div class="settings-row"><label>Качество графики</label><div class="seg" id="seg-quality">
+          <button data-q="auto">Авто</button><button data-q="low">Низкое</button><button data-q="medium">Среднее</button><button data-q="high">Высокое</button></div></div>
+        <div class="settings-row"><label>Вибрация</label><button class="toggle" id="tg-haptics">ON</button></div>
+        <div class="settings-row"><label>Комментарии ЛОЛа</label><button class="toggle" id="tg-lol">ON</button></div>
+        <div class="settings-row"><label>Тряска камеры</label><button class="toggle" id="tg-shake">ON</button></div>
+        <div class="settings-row danger"><label>Сбросить прогресс</label><button class="btn btn-danger" id="btn-reset">СБРОС</button></div>
+        <div class="about-box">
+          <b>OBJECT SLAP BATTLE</b> v1.0<br>
+          Оживи любой предмет, дай ему пощёчину.<br>
+          Побеждает тот, у кого предмет круче — но кнопки тоже важны.<br>
+          <span class="muted">Найдено секретов: <span id="secrets-count">0</span></span>
+        </div>
+        <button class="btn" id="btn-exit-app">ВЫЙТИ ИЗ ИГРЫ</button>
+      </div>
+    </section>
+
+    <!-- ================= SECRET ROOM ================= -->
+    <section class="screen" id="s-secret">
+      <div class="secret-body">
+        <div class="secret-title">СЕКРЕТНАЯ ЛАБОРАТОРИЯ ЛОЛа</div>
+        <div class="secret-art">🧪</div>
+        <div class="secret-text" id="secret-text"></div>
+        <div class="secret-actions" id="secret-actions"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <div id="toasts"></div>
+  <div id="modal-root" class="hidden"></div>
+</div>
+<script src="js/three.min.js"></script>
+<script src="js/core.js"></script>
+<script src="js/data.js"></script>
+<script src="js/lol.js"></script>
+<script src="js/char.js"></script>
+<script src="js/arena.js"></script>
+<script src="js/profile.js"></script>
+<script src="js/modes.js"></script>
+<script src="js/battle.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

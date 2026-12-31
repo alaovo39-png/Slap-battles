@@ -1,0 +1,7 @@
+node_modules/
+.toolchain/
+build/apk/
+android/icon_src.png
+test/out/
+dist/*.idsig
+*.log
