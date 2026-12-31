@@ -134,7 +134,7 @@ html, body {
 .coin-icon { filter: drop-shadow(0 0 6px rgba(255, 209, 102, .6)); }
 
 /* ---------------- menu ---------------- */
-#s-menu { background: radial-gradient(circle at 50% 0%, #34195c 0%, #150a24 60%, #0a0413 100%); }
+#s-menu { background: radial-gradient(circle at 50% 0%, rgba(52, 25, 92, .82) 0%, rgba(21, 10, 36, .9) 55%, rgba(10, 4, 19, .95) 100%); }
 .menu-body { flex: 1; padding: 4px 16px 16px; display: flex; flex-direction: column; overflow: hidden; }
 .menu-logo {
   text-align: center; font-size: clamp(17px, 5vw, 26px); font-weight: 900; letter-spacing: 1.5px;
@@ -170,7 +170,7 @@ html, body {
 .scroll-area { flex: 1; overflow-y: auto; padding: 14px; -webkit-overflow-scrolling: touch; }
 
 /* ---------------- create ---------------- */
-#s-create { background: radial-gradient(circle at 60% 10%, #2e1750 0%, #150a24 60%, #0a0413 100%); }
+#s-create { background: radial-gradient(circle at 60% 10%, rgba(46, 23, 80, .84) 0%, rgba(21, 10, 36, .92) 55%, rgba(10, 4, 19, .96) 100%); }
 .create-body { flex: 1; overflow-y: auto; padding: 14px; }
 .create-hint { color: var(--muted); font-size: 13px; margin-bottom: 12px; line-height: 1.5; }
 .input-row { display: flex; gap: 8px; }
@@ -235,7 +235,7 @@ html, body {
 
 /* ---------------- modes ---------------- */
 #s-modes, #s-shop, #s-collection, #s-achievements, #s-settings, #s-chat {
-  background: radial-gradient(circle at 70% 0%, #2b1650 0%, #150a24 55%, #0a0413 100%);
+  background: radial-gradient(circle at 70% 0%, rgba(43, 22, 80, .9) 0%, rgba(21, 10, 36, .94) 55%, rgba(10, 4, 19, .97) 100%);
 }
 .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .mode-card {
@@ -258,7 +258,7 @@ html, body {
 .diff-card i { font-style: normal; font-size: 11px; color: var(--muted); }
 
 /* ---------------- versus ---------------- */
-#s-versus { background: radial-gradient(circle at 50% 30%, #43164b 0%, #1a0a26 60%, #0a0413 100%); justify-content: space-between; }
+#s-versus { background: radial-gradient(circle at 50% 30%, rgba(67, 22, 75, .35) 0%, rgba(26, 10, 38, .72) 60%, rgba(10, 4, 19, .9) 100%); justify-content: space-between; }
 .versus-bg { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgba(255, 61, 129, .16), transparent 60%); pointer-events: none; }
 .versus-body { display: flex; align-items: center; gap: 8px; padding: 10px 12px; overflow-y: auto; flex: 1; }
 .versus-card { flex: 1; min-width: 0; }

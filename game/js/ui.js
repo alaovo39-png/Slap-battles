@@ -392,7 +392,7 @@
     hudEls.eName.textContent = e.name;
     hudEls.eRating.textContent = e.rating;
     hudEls.eAbil.innerHTML = (e.abilities || []).map(function (a) { return OB.ABILITIES[a] ? OB.ABILITIES[a].icon : ''; }).join('');
-    hudEls.mode.textContent = setup.label || '';
+    hudEls.mode.textContent = (setup.label || '') + ' • побед: ' + P.data.wins;
     hudEls.pHp.style.width = '100%'; hudEls.eHp.style.width = '100%';
     hudEls.pLag.style.width = '100%'; hudEls.eLag.style.width = '100%';
     hudEls.pEnergy.style.width = '0%'; hudEls.eEnergy.style.width = '0%';
