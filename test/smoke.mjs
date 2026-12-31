@@ -64,7 +64,7 @@ window.eval(`
   window.AudioContext = undefined; window.webkitAudioContext = undefined;
 `);
 
-for (const f of ['core.js', 'data.js', 'lol.js', 'char.js', 'arena.js', 'profile.js', 'modes.js', 'battle.js', 'ui.js', 'main.js']) {
+for (const f of ['core.js', 'data.js', 'lol.js', 'models.js', 'models_food.js', 'models_stuff.js', 'models_beings.js', 'char.js', 'arena.js', 'profile.js', 'modes.js', 'battle.js', 'ui.js', 'main.js']) {
   loadScript('game/js/' + f);
 }
 

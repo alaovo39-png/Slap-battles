@@ -23,7 +23,7 @@ window.HTMLCanvasElement.prototype.getContext = function (k) { return k === '2d'
 const load = (f) => window.eval(fs.readFileSync(path.join(ROOT, f), 'utf8'));
 load('game/js/three.min.js');
 window.eval(`THREE.WebGLRenderer=function(){this.domElement=document.createElement('canvas');this.shadowMap={};this.setPixelRatio=function(){};this.setSize=function(){};this.render=function(){};};window.AudioContext=undefined;`);
-for (const f of ['core.js', 'data.js', 'lol.js', 'char.js', 'arena.js', 'profile.js', 'modes.js', 'battle.js', 'ui.js', 'main.js']) load('game/js/' + f);
+for (const f of ['core.js', 'data.js', 'lol.js', 'models.js', 'models_food.js', 'models_stuff.js', 'models_beings.js', 'char.js', 'arena.js', 'profile.js', 'modes.js', 'battle.js', 'ui.js', 'main.js']) load('game/js/' + f);
 const OB = window.OB;
 const THREE = window.THREE;
 
@@ -193,5 +193,47 @@ for (let i = 0; i < 20; i++) OB.Showcase.chars.forEach(c => c.char.update(0.033)
 OB.Showcase.camera.aspect = 900 / 640; OB.Showcase.camera.updateProjectionMatrix(); OB.Showcase.fit();
 const shot2 = render(OB.Showcase.scene, OB.Showcase.camera, 900, 640, [24, 11, 38]);
 writePNG('test/out/showcase.png', 900, 640, shot2);
+
+/* ---- 4. contact sheet: EVERY archetype, 3/4 view ---- */
+const only = process.env.ONLY_ITEM;
+const allArch = only ? [only] : OB.ARCH.map(a => a.key);
+const cols = 8, rows = Math.ceil(allArch.length / cols);
+const cellW = 190, cellH = 210;
+const allW = cols * cellW, allH = rows * cellH;
+const allSheet = Buffer.alloc(allW * allH * 3, 12);
+allArch.forEach((key, idx) => {
+  const arch = OB.ARCH.find(a => a.key === key);
+  const spec = OB.makeSpec(arch.kw[0], { arch: arch, isPlayer: true });
+  spec.hue = 0;                      /* neutral colours for QA */
+  const char = OB.Char.build(spec);
+  const scene = new THREE.Scene();
+  scene.add(char.group);
+  char.play('idle');
+  char.update(0.016);
+  scene.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(char.body);
+  const size = box.getSize(new THREE.Vector3());
+  const ctr = box.getCenter(new THREE.Vector3());
+  const tanHalf = Math.tan((34 * Math.PI / 180) / 2);
+  const aspect = cellW / cellH;
+  const distV = (size.y * 0.5) / tanHalf;
+  const distH = (Math.max(size.x, size.z) * 0.5) / (tanHalf * aspect);
+  const dist = Math.max(distV, distH) * 1.35 + size.z * 0.6;
+  const cam = new THREE.PerspectiveCamera(34, aspect, 0.05, 100);
+  cam.position.set(ctr.x + size.x * 0.18, ctr.y + size.y * 0.14, ctr.z + dist);
+  cam.lookAt(ctr.x, ctr.y, ctr.z);
+  let img;
+  try { img = render(scene, cam, cellW, cellH, [30, 18, 46]); }
+  catch (e) { console.log('render failed for', key, e.message); img = Buffer.alloc(cellW * cellH * 3, 60); }
+  const mid = (Math.floor(cellH / 2) * cellW + Math.floor(cellW / 2)) * 3;
+  console.log('  cell', key, 'center px', img[mid], img[mid + 1], img[mid + 2]);
+  const ox = (idx % cols) * cellW, oy = Math.floor(idx / cols) * cellH;
+  for (let y = 0; y < cellH; y++) {
+    img.copy(allSheet, ((oy + y) * allW + ox) * 3, y * cellW * 3, (y + 1) * cellW * 3);
+  }
+});
+writePNG('test/out/all_items.png', allW, allH, allSheet);
+console.log('sheet order (row-major):');
+for (let r = 0; r < rows; r++) console.log('  ' + allArch.slice(r * cols, r * cols + cols).join(' | '));
 
 process.exit(0);

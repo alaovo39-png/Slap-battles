@@ -251,6 +251,7 @@
   C.clearMatCache = function () {
     Object.keys(MAT_CACHE).forEach(function (k) { MAT_CACHE[k].dispose(); });
     MAT_CACHE = {};
+    if (OB.Models && OB.Models.clearMatCache) OB.Models.clearMatCache();
   };
 
   function mesh(geo, material, x, y, z) {
@@ -280,7 +281,7 @@
       col.getHSL(hsl);
       col.setHSL((hsl.h + (spec.hue || 0) / 360 * 0.12) % 1, hsl.s, hsl.l);
     }
-    return { color: col.getHex(), opt: opt, rainbow: skin === 'rainbow', glitch: skin === 'glitch' };
+    return { color: col.getHex(), opt: opt, kind: skin, rainbow: skin === 'rainbow', glitch: skin === 'glitch' };
   }
 
   /* ---------------------------------------------------------------- mouths */
@@ -347,74 +348,42 @@
     var bodyMat = mat(app.color, app.opt);
 
     var group = new THREE.Group();
-    var stand = new THREE.Group();          /* lifts the model so feet touch y=0 */
-    var legDrop = 0.395 * s;
-    stand.position.y = h / 2 + legDrop;
+    var stand = new THREE.Group();
     group.add(stand);
     var bodyPivot = new THREE.Group();
     stand.add(bodyPivot);
 
-    /* ---------------- body ---------------- */
-    var body = new THREE.Group();
-    bodyPivot.add(body);
-    var bodyMeshes = [];
-    var geo;
-    if (arch.round) {
-      geo = new THREE.SphereGeometry(Math.max(w, h) / 2, 18, 14);
-      var bm = new THREE.Mesh(geo, bodyMat);
-      bm.scale.set(1, h / Math.max(w, h), d / Math.max(w, h));
-      bodyMeshes.push(bm);
-    } else if (arch.flat) {
-      geo = new THREE.CylinderGeometry(w / 2, w / 2, Math.max(0.12, h), 20);
-      bodyMeshes.push(new THREE.Mesh(geo, bodyMat));
-    } else {
-      geo = new THREE.BoxGeometry(w, h, d, 1, 1, 1);
-      bodyMeshes.push(new THREE.Mesh(geo, bodyMat));
-    }
-    bodyMeshes.forEach(function (m) { m.castShadow = true; m.receiveShadow = true; body.add(m); });
-
-    /* ---------------- decorations ---------------- */
-    (arch.deco || []).forEach(function (dd) {
-      var kind = dd[0], m = null;
-      var c = dd[dd.length - 1];
-      var cn = new THREE.Color(c);
-      var hsl = { h: 0, s: 0, l: 0 }; cn.getHSL(hsl);
-      cn.setHSL((hsl.h + (spec.hue || 0) / 720) % 1, hsl.s, hsl.l);
-      var cm = mat(cn.getHex(), { rough: 0.55, metal: 0.25 });
-      if (kind === 'box') m = new THREE.Mesh(new THREE.BoxGeometry(dd[1] * s, dd[2] * s, dd[3] * s), cm);
-      else if (kind === 'cyl') m = new THREE.Mesh(new THREE.CylinderGeometry(dd[1] * s, dd[1] * s, dd[2] * s, 14), cm);
-      else if (kind === 'sph') m = new THREE.Mesh(new THREE.SphereGeometry(dd[1] * s, 12, 10), cm);
-      else if (kind === 'cone') m = new THREE.Mesh(new THREE.ConeGeometry(dd[1] * s, dd[2] * s, 12), cm);
-      else if (kind === 'torus') m = new THREE.Mesh(new THREE.TorusGeometry(dd[1] * s, dd[2] * s, 8, 18), cm);
-      else if (kind === 'screen') {
-        m = new THREE.Mesh(new THREE.PlaneGeometry(dd[1] * s, dd[2] * s),
-          mat(c, { rough: 0.15, metal: 0.3, emiss: 0.55, emissColor: c }));
-      }
-      if (!m) return;
-      var idx = kind === 'box' ? 4 : kind === 'screen' ? 3 : 2;
-      var px = dd[idx], py = dd[idx + 1], pz = dd[idx + 2];
-      m.position.set(px * s, py * s, pz * s);
-      if (dd[kind === 'box' ? 8 : (kind === 'screen' ? 6 : 5)] != null) {
-        var rot = dd[kind === 'box' ? 8 : (kind === 'screen' ? 6 : 5)];
-        if (kind === 'torus' || kind === 'cone') m.rotation.x = rot;
-      }
-      m.castShadow = true;
-      body.add(m);
+    /* ---------------- body: real per-item 3D model ---------------- */
+    var model = OB.Models.build(arch, {
+      s: s, spec: spec,
+      skin: { kind: app.kind || 'standard', color: new THREE.Color(app.color) }
     });
+    var body = model.g;
+    bodyPivot.add(body);
+    var bodyMeshes = model.meshes;
+    var mats = model.mats || [];
+    mats.forEach(function (m) {
+      m.userData.__base = {
+        e: m.emissive ? m.emissive.getHex() : 0,
+        i: m.emissiveIntensity || 0
+      };
+    });
+    var legDrop = model.legLen;
+    stand.position.y = -model.hipY + legDrop;
 
     /* ---------------- face ---------------- */
-    var front = (arch.round ? Math.max(w, h) / 2 * (d / Math.max(w, h)) : d / 2);
-    var faceY = h * 0.16;
+    var front = model.faceZ;
+    var faceY = model.faceY;
+    var faceW = model.faceW;
     var faceGroup = new THREE.Group();
     faceGroup.position.set(0, faceY, front + 0.012 * s);
     body.add(faceGroup);
 
     var eyeStyle = (spec.cosmetics && spec.cosmetics.eyes) || 'round';
-    var eyeGap = Math.min(w * 0.26, 0.34 * s) + 0.02 * s;
-    var eyeR = Math.min(w, h * 1.15) * 0.135;
-    eyeR = OB.clamp(eyeR, 0.045 * s, 0.16 * s);
-    eyeR = Math.min(eyeR, h * 0.22);
-    eyeGap = Math.min(eyeGap, Math.max(0, w * 0.5 - eyeR * 1.15));
+    var eyeGap = Math.min(faceW * 0.27, 0.34 * s) + 0.02 * s;
+    var eyeR = Math.min(faceW * 0.15, h * 0.17);
+    eyeR = OB.clamp(eyeR, 0.05 * s, 0.17 * s);
+    eyeGap = Math.min(eyeGap, Math.max(0, faceW * 0.52 - eyeR * 1.2));
     var eyes = [];
 
     function makeEye(sign) {
@@ -495,7 +464,7 @@
     /* mouth: canvas-textured plane */
     var mouthTex = mouthTexture('normal');
     var mouthMat = new THREE.MeshBasicMaterial({ map: mouthTex, transparent: true, depthWrite: false });
-    var mouthW = Math.min(w * 0.62, 0.62 * s);
+    var mouthW = Math.min(faceW * 0.62, 0.64 * s);
     var mouthH = Math.min(mouthW * 0.56, Math.max(0.1 * s, h * 0.42));
     var mouth = new THREE.Mesh(new THREE.PlaneGeometry(mouthW, mouthH), mouthMat);
     mouth.position.set(0, -h * 0.13, front + 0.016 * s);
@@ -514,7 +483,7 @@
     var arms = [];
     [-1, 1].forEach(function (sign) {
       var shoulder = new THREE.Group();
-      shoulder.position.set(sign * (w / 2 + 0.03 * s), h * 0.2, 0);
+      shoulder.position.set(sign * model.shX, model.shY, 0);
       var upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.085 * s, 0.32 * s, 4, 10), armMat);
       upper.position.y = -0.22 * s;
       upper.castShadow = true;
@@ -536,7 +505,7 @@
     var legs = [];
     [-1, 1].forEach(function (sign) {
       var hip = new THREE.Group();
-      hip.position.set(sign * w * 0.24, -h / 2 - 0.02 * s, 0);
+      hip.position.set(sign * model.hipX, model.hipY, 0);
       var leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.093 * s, 0.24 * s, 4, 9), armMat);
       leg.position.y = -0.17 * s;
       leg.castShadow = true;
@@ -646,7 +615,8 @@
     /* ---------------- marker triangle ---------------- */
     var marker = new THREE.Mesh(new THREE.ConeGeometry(0.11 * s, 0.2 * s, 4),
       new THREE.MeshBasicMaterial({ color: spec.isPlayer ? 0x39d3ff : 0xff3d81 }));
-    marker.position.y = h / 2 + 0.55 * s;
+    var topY = Math.max(h / 2, 0.5 * h);
+    marker.position.y = topY + 0.55 * s;
     marker.rotation.x = Math.PI;
     stand.add(marker);
 
@@ -861,22 +831,34 @@
       /* hit flash */
       if (rig.hurtFlash > 0) {
         rig.hurtFlash = Math.max(0, rig.hurtFlash - dt * 3.4);
-        bodyMeshes.forEach(function (m) {
-          if (!m.material.emissive) return;
-          m.material.emissive.setHex(0xff2020);
-          m.material.emissiveIntensity = rig.hurtFlash * 0.9;
-          if (rig.hurtFlash <= 0) { m.material.emissive.setHex(app.opt.emiss ? (app.opt.emissColor || 0) : 0x000000); m.material.emissiveIntensity = app.opt.emiss || 0; }
+        mats.forEach(function (m) {
+          if (!m.emissive) return;
+          m.emissive.setHex(0xff2020);
+          m.emissiveIntensity = rig.hurtFlash * 0.85;
         });
+        rig.flashOn = true;
+      } else if (rig.flashOn) {
+        mats.forEach(function (m) {
+          var b = m.userData.__base;
+          if (!m.emissive || !b) return;
+          m.emissive.setHex(b.e);
+          m.emissiveIntensity = b.i;
+        });
+        rig.flashOn = false;
       }
 
       /* rainbow skin cycling */
       if (app.rainbow) {
         rig.rainbowT += dt;
         var hue = (rig.rainbowT * 0.25) % 1;
-        bodyMat.color.setHSL(hue, 0.85, 0.6);
+        mats.forEach(function (m, i) {
+          if (m.color) m.color.setHSL((hue + i * 0.035) % 1, 0.82, 0.58);
+        });
       }
       if (app.glitch) {
-        bodyMat.emissive.setHSL((t * 2) % 1, 1, 0.5);
+        mats.forEach(function (m) {
+          if (m.emissive) m.emissive.setHSL((t * 2) % 1, 1, 0.5);
+        });
       }
 
       /* marker bob */
