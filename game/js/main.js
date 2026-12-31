@@ -43,29 +43,70 @@
     });
     Show.chars = [];
     if (!items || !items.length) return;
-    var spread = items.length > 1 ? 1.45 : 0;
+    var narrow = window.innerWidth / window.innerHeight < 0.95;
+    var many = items.length > 1;
+    var built = items.map(function (it) { return OB.Char.build(it.spec); });
+    var maxW = 0.8;
+    built.forEach(function (c) { maxW = Math.max(maxW, c.width || 0.8); });
+    /* side by side: keep a gap that scales with the widest item */
+    var spread = many ? (narrow ? Math.min(1.15, Math.max(0.34, maxW * 0.55)) : 1.45) : 0;
+    var depth = (narrow && many) ? 0.5 : 0;
     items.forEach(function (it, i) {
-      var char = OB.Char.build(it.spec);
-      var x = items.length > 1 ? (i === 0 ? -spread : spread) : 0;
-      char.group.position.set(x, 0, 0);
-      char.group.rotation.y = items.length > 1 ? (i === 0 ? 0.5 : -0.5) : 0;
+      var char = built[i];
+      var x = many ? (i === 0 ? -spread : spread) : 0;
+      var z = many ? (i === 0 ? depth : -depth) : 0;
+      char.group.position.set(x, 0, z);
+      char.group.rotation.y = many ? (i === 0 ? (narrow ? 0.55 : 0.5) : (narrow ? -0.55 : -0.5)) : 0;
       Show.scene.add(char.group);
       char.play('idle');
       char.setEmotion(it.spec.isBoss ? 'angry' : 'normal');
       if (char.setMarkerVisible) char.setMarkerVisible(false);
-      Show.chars.push({ char: char, baseRot: char.group.rotation.y, x: x, flip: !!it.flip });
+      char.group.updateMatrixWorld(true);
+      var bb = new THREE.Box3().setFromObject(char.group);
+      var bs = bb.getSize(new THREE.Vector3());
+      Show.chars.push({
+        char: char, baseRot: char.group.rotation.y, x: x, z: z, flip: !!it.flip,
+        bw: Math.max(0.35, bs.x), bh: Math.max(0.35, bs.y), bd: Math.max(0.3, bs.z)
+      });
     });
     Show.fit();
   };
 
   Show.fit = function () {
-    var tall = 1.4;
-    Show.chars.forEach(function (c) { tall = Math.max(tall, c.char.height * (c.char.group.scale.y || 1)); });
-    var d = 3.1 + tall * 1.25 + (Show.chars.length > 1 ? 1.1 : 0);
-    if (Show.camera) {
+    if (!Show.camera) return;
+    var aspect = window.innerWidth / window.innerHeight;
+    var vfov = Show.camera.fov * Math.PI / 180;
+    var tanV = Math.tan(vfov / 2);
+    var tanH = tanV * aspect;
+    var many = Show.chars.length > 1;
+    var tall = 1.4, needD = 0;
+    Show.chars.forEach(function (c) {
+      var bh = c.bh || c.char.height || 1.4;
+      var bw = c.bw || 0.9;
+      var bd = c.bd || 0.6;
+      tall = Math.max(tall, bh * (c.char.group.scale.y || 1));
+      /* distance that keeps the whole silhouette inside the frame (8% margin) */
+      var cand = (Math.abs(c.x) + bw * 0.5) / (0.92 * tanH) + (c.z || 0) + bd * 0.5;
+      needD = Math.max(needD, cand);
+    });
+    if (aspect < 0.95) {
+      /* portrait: a pair sits in the stage band under the cards (~1/3 of the
+         screen), a single item is the hero of the menu (~45%) */
+      var dH = tall * (many ? 3.7 : 2.6);
+      var dp = Math.max(dH, many ? needD : Math.max(needD, 3.3), 3.6);
+      if (many) {
+        Show.camera.position.set(0, dp * 0.28, dp);
+        Show.camera.lookAt(0, dp * 0.18, 0);
+      } else {
+        Show.camera.position.set(0, dp * 0.51, dp);
+        Show.camera.lookAt(0, dp * 0.37, 0);
+      }
+    } else {
+      var d = Math.max(2.6 + tall * 1.15 + (many ? 1.1 : 0), needD * 0.85);
       Show.camera.position.set(0, tall * 0.85 + 0.9, d);
       Show.camera.lookAt(0, tall * 0.5, 0);
     }
+    Show.camera.updateProjectionMatrix();
   };
 
   Show.loop = function () {
@@ -79,8 +120,9 @@
         c.char.update(dt);
         c.char.group.position.y = 0;
         if (Show.chars.length > 1) {
-          c.char.group.rotation.y = c.baseRot + Math.sin(Show.t * 1.2 + i) * 0.18;
-          c.char.group.position.x = c.x + Math.sin(Show.t * 0.8 + i * 2) * 0.12;
+          c.char.group.rotation.y = c.baseRot + Math.sin(Show.t * 1.2 + i) * 0.16;
+          c.char.group.position.x = c.x + Math.sin(Show.t * 0.8 + i * 2) * 0.1;
+          c.char.group.position.z = c.z || 0;
         } else {
           c.char.group.rotation.y = Math.sin(Show.t * 0.5) * 0.55;
         }
@@ -346,6 +388,7 @@
     P.applySettings();
     OB.installAudioUnlock();
     OB.UI.init();
+    if (OB.UI.bootQuote) OB.UI.bootQuote();
     /* renderer is shared by showcase and battles — create it once */
     try {
       var bootQuality = P.data.settings.quality;

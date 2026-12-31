@@ -846,6 +846,15 @@
     var target = this.nearestEnemy(p);
     var cam = this.camera;
 
+    var wantAspect = window.innerWidth / Math.max(1, window.innerHeight);
+    var portrait = wantAspect < 0.95;
+    var wantFov = portrait ? 64 : 52;
+    if (Math.abs(cam.aspect - wantAspect) > 0.001 || Math.abs(cam.fov - wantFov) > 0.01) {
+      cam.aspect = wantAspect;
+      cam.fov = wantFov;
+      cam.updateProjectionMatrix();
+    }
+
     var mid = new THREE.Vector3(p.x, 0, p.z);
     if (target) mid.lerp(new THREE.Vector3(target.x, 0, target.z), 0.5);
 
@@ -857,23 +866,30 @@
       if (sep < 0.001) dir.set(0, 0, 1); else dir.normalize();
     }
 
-    /* side view, slightly behind the player: both fighters stay framed */
-    var perp = new THREE.Vector3(-dir.z, 0, dir.x);
-    var camBack = OB.clamp(sep * 0.05, 0.22, 0.52);
-    var offset = perp.clone().multiplyScalar(1).add(dir.clone().multiplyScalar(-camBack)).normalize();
-
-    var dist = OB.clamp(5.7 + sep * 0.36, 5.7, 9.6);
-    var height = OB.clamp(2.9 + sep * 0.15, 2.9, 4.5);
-    /* keep some distance from the player even when he rushes the camera */
-    var desired = new THREE.Vector3(mid.x + offset.x * dist, height, mid.z + offset.z * dist);
-
-    cam.position.lerp(desired, Math.min(1, dt * 3.0));
-    var look = new THREE.Vector3(mid.x, 1.35, mid.z);
-    var wantAspect = window.innerWidth / Math.max(1, window.innerHeight);
-    if (Math.abs(cam.aspect - wantAspect) > 0.001) {
-      cam.aspect = wantAspect;
-      cam.updateProjectionMatrix();
+    var desired, look;
+    if (portrait) {
+      /* phones: over-the-shoulder view so both fighters fit the narrow frame */
+      var back = 6.2 + sep * 0.30;
+      var side = OB.clamp(1.9 + sep * 0.06, 1.9, 2.6);
+      var perpP = new THREE.Vector3(-dir.z, 0, dir.x);
+      desired = new THREE.Vector3(
+        p.x - dir.x * back + perpP.x * side,
+        4.4 + sep * 0.10,
+        p.z - dir.z * back + perpP.z * side
+      );
+      look = new THREE.Vector3(mid.x + dir.x * 0.9, 0.85, mid.z + dir.z * 0.9);
+    } else {
+      /* desktop / landscape: classic side view, slightly behind the player */
+      var perp = new THREE.Vector3(-dir.z, 0, dir.x);
+      var camBack = OB.clamp(sep * 0.05, 0.22, 0.52);
+      var offset = perp.clone().multiplyScalar(1).add(dir.clone().multiplyScalar(-camBack)).normalize();
+      var dist = OB.clamp(5.7 + sep * 0.36, 5.7, 9.6);
+      var height = OB.clamp(2.9 + sep * 0.15, 2.9, 4.5);
+      desired = new THREE.Vector3(mid.x + offset.x * dist, height, mid.z + offset.z * dist);
+      look = new THREE.Vector3(mid.x, 1.35, mid.z);
     }
+
+    cam.position.lerp(desired, Math.min(1, dt * (portrait ? 3.6 : 3.0)));
     cam.lookAt(look);
 
     if (this.shake > 0) {

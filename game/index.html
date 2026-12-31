@@ -28,6 +28,14 @@ window.onerror = function (msg, src, line, col, err) {
 <body>
 <div id="app">
   <canvas id="gl"></canvas>
+  <div id="deco" aria-hidden="true">
+    <div class="deco-grid"></div>
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+    <div class="deco-dots"></div>
+    <div class="deco-vignette"></div>
+  </div>
   <div id="fx-layer"></div>
 
   <div id="ui">
@@ -41,8 +49,10 @@ window.onerror = function (msg, src, line, col, err) {
           <span class="logo-word battle">BATTLE</span>
         </div>
         <div class="title-sub">ОЖИВИ ЛЮБОЙ ПРЕДМЕТ И ДАЙ ЕМУ ПОЩЁЧИНУ</div>
-        <button class="btn btn-primary btn-huge" id="btn-start">НАЧАТЬ</button>
+        <div class="logo-badge"><span>3D</span><span>64 ПРЕДМЕТА</span><span>11 РЕЖИМОВ</span></div>
+        <button class="btn btn-primary btn-huge btn-shine" id="btn-start">НАЧАТЬ</button>
         <div class="title-hint">пощёчины • секреты • ЛОЛ</div>
+        <div class="boot-quote" id="title-quote">«Я тут главный тролль. Начинай уже.»</div>
       </div>
       <div class="lol-sprite" id="lol-sprite-title">😼</div>
     </section>
@@ -74,14 +84,21 @@ window.onerror = function (msg, src, line, col, err) {
           <button class="menu-card" id="btn-shop"><span class="mc-icon">🛍️</span><span class="mc-text"><b>МАГАЗИН</b><i>скины и арены</i></span></button>
           <button class="menu-card" id="btn-collection"><span class="mc-icon">🎒</span><span class="mc-text"><b>КОЛЛЕКЦИЯ</b><i>твои вещи</i></span></button>
           <button class="menu-card" id="btn-achievements"><span class="mc-icon">🏅</span><span class="mc-text"><b>ДОСТИЖЕНИЯ</b><i>и задания</i></span></button>
-          <button class="menu-card" id="btn-chat"><span class="mc-icon">💬</span><span class="mc-text"><b>ЧАТ С ЛОЛом</b><i>он ждёт</i></span></button>
+          <button class="menu-card" id="btn-chat"><span class="mc-icon">💬</span><span class="mc-text"><b>ЧАТ</b><i>с ЛОЛом</i></span></button>
           <button class="menu-card" id="btn-modes"><span class="mc-icon">🎮</span><span class="mc-text"><b>РЕЖИМЫ</b><i>11 штук</i></span></button>
+        </div>
+        <div class="menu-stats" id="menu-stats">
+          <div class="mstat"><b id="stat-wins">0</b><span>побед</span></div>
+          <div class="mstat"><b id="stat-fights">0</b><span>боёв</span></div>
+          <div class="mstat"><b id="stat-coolest">—</b><span>рекорд</span></div>
+          <div class="mstat"><b id="stat-secrets">0</b><span>секретов</span></div>
         </div>
         <div class="menu-footer">
           <button class="chip" id="chip-difficulty">😐 Средний</button>
           <button class="chip" id="chip-arena">🏟️ Арена</button>
           <button class="chip chip-daily" id="chip-daily">🎁 Ежедневная награда <span class="dot"></span></button>
         </div>
+        <div class="menu-tip" id="menu-tip">Совет: пиши забавные названия — крутость растёт.</div>
       </div>
       <div class="lol-sprite floating" id="lol-sprite-menu">😼</div>
       <div class="version-tag">v1.0 • сделано с сарказмом</div>
@@ -139,6 +156,7 @@ window.onerror = function (msg, src, line, col, err) {
       <div class="versus-body">
         <div class="versus-card player" id="versus-player"></div>
         <div class="versus-vs">
+          <div class="vs-ring"></div>
           <div class="vs-text">VS</div>
           <div class="vs-arena" id="vs-arena"></div>
         </div>
@@ -192,7 +210,7 @@ window.onerror = function (msg, src, line, col, err) {
           <button class="act-btn small" id="btn-dodge">💨<span>УКЛОН</span></button>
           <button class="act-btn small" id="btn-jump">🦘<span>ПРЫЖОК</span></button>
           <button class="act-btn small" id="btn-block">🛡️<span>БЛОК</span></button>
-          <button class="act-btn special" id="btn-special">💥<span>СПОСОБНОСТЬ</span></button>
+          <button class="act-btn special" id="btn-special">💥<span>СУПЕР</span></button>
         </div>
       </div>
     </section>

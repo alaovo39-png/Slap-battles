@@ -272,11 +272,14 @@
 
   L.fill = function (line, ctx) {
     ctx = ctx || {};
-    return line
-      .replace(/\{name\}/g, ctx.name || 'это')
-      .replace(/\{rating\}/g, ctx.rating != null ? ctx.rating : '?')
+    var out = line
+      .replace(/\{(name|n)\}/g, ctx.name || ctx.n || 'это')
+      .replace(/\{(rating|r)\}/g, ctx.rating != null ? ctx.rating : (ctx.r != null ? ctx.r : '?'))
       .replace(/\{nick\}/g, ctx.nick || L.nick())
       .replace(/\{combo\}/g, ctx.combo != null ? ctx.combo : 2);
+    /* never leak a raw token to the player */
+    out = out.replace(/\{(\w+)\}/g, function (m, k) { return ctx[k] != null ? ctx[k] : ''; });
+    return out.replace(/\s{2,}/g, ' ').trim();
   };
 
   /* ==================================================== PUBLIC RESPONDERS */

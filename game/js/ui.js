@@ -134,6 +134,49 @@
     if (dailyChip) dailyChip.style.display = P.canClaimDaily() ? 'block' : 'none';
     var ac = $('#ach-counter');
     if (ac) ac.textContent = '(' + d.achievements.length + '/' + OB.ACHIEVEMENTS.length + ')';
+
+    /* menu stat strip */
+    var wins = $('#stat-wins');
+    if (wins) wins.textContent = d.wins;
+    var fights = $('#stat-fights');
+    if (fights) fights.textContent = d.wins + d.losses;
+    var rec = $('#stat-coolest');
+    if (rec) {
+      var best = 0;
+      (d.history || []).forEach(function (c) { if ((c.rating || 0) > best) best = c.rating; });
+      rec.textContent = best ? best : '—';
+    }
+    var sec = $('#stat-secrets');
+    if (sec) sec.textContent = d.secrets.length;
+    UI.rotateTip();
+  };
+
+  var TIPS = [
+    'Совет: длинные и смешные названия дают больше крутости.',
+    'Совет: уклонение (L) даёт кадры неуязвимости — спасает от комбо.',
+    'Совет: блок (Shift) снижает урон, но тратит энергию.',
+    'Совет: серия из 3 пощёчин подряд — это КОМБО и бонусный урон.',
+    'Совет: в воздухе пощёчина бьёт сильнее — прыжок + удар.',
+    'Совет: ЛОЛ в чате иногда намекает на секреты. Читай внимательно.',
+    'Совет: контратака сразу после уклона бьёт на 30% сильнее.',
+    'Совет: скин меняет внешний вид, но крутость — от названия.',
+    'Совет: режим «Королевская битва» — 4 врага и только один победитель.',
+    'Совет: ежедневная награда растёт к 7-му дню. Не пропускай.'
+  ];
+  var tipIdx = 0;
+  UI.bootQuote = function () {
+    var el = document.getElementById('title-quote');
+    if (!el) return;
+    var pool = ['«Я тут главный тролль. Начинай уже.»', '«Твой холодильник уже боится.»',
+      '«Пощёчина — лучший аргумент.»', '«Я видел, как унитаз победил тостер.»'];
+    el.textContent = pool[Math.floor(Math.random() * pool.length)];
+  };
+
+  UI.rotateTip = function () {
+    var el = $('#menu-tip');
+    if (!el) return;
+    tipIdx = (tipIdx + 1) % TIPS.length;
+    el.textContent = TIPS[tipIdx];
   };
 
   /* ================================================================= MENU */
@@ -635,8 +678,17 @@
       skin: 'Скин', eyes: 'Глаза', hair: 'Причёска', acc: 'Аксессуар', glove: 'Перчатки',
       slapfx: 'Эффект удара', victory: 'Победа', soundPack: 'Звук', arena: 'Арена'
     };
+    function labelOf(key, val) {
+      var i, it;
+      for (i = 0; i < OB.SHOP.length; i++) {
+        it = OB.SHOP[i];
+        if (it.payload && it.payload[key] === val) return it.name;
+      }
+      it = OB.shopById(val);
+      return it ? it.name : String(val || '—');
+    }
     $('#collection-equipped').innerHTML = Object.keys(names).map(function (k) {
-      return '<span class="eq-pill">' + names[k] + ': <b>' + OB.esc(eq[k]) + '</b></span>';
+      return '<span class="eq-pill">' + names[k] + ': <b>' + OB.esc(labelOf(k, eq[k])) + '</b></span>';
     }).join('');
     var grid = $('#collection-grid');
     var owned = P.data.owned.map(function (id) { return OB.shopById(id); }).filter(Boolean);
@@ -789,7 +841,7 @@
   function initSettings() {
     function toggleBtn(sel, key, after) {
       var b = $(sel);
-      function paint() { b.classList.toggle('on', !!P.data.settings[key]); b.textContent = P.data.settings[key] ? 'ON' : 'OFF'; }
+      function paint() { b.classList.toggle('on', !!P.data.settings[key]); b.textContent = P.data.settings[key] ? 'ВКЛ' : 'ВЫКЛ'; }
       paint();
       OB.on(b, 'click', function () {
         P.data.settings[key] = !P.data.settings[key];
